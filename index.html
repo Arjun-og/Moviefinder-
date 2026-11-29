@@ -1,0 +1,385 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MovieFinder | Discover Telugu Movies</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #0b1020;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 20px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #293650;
+}
+
+.logo {
+  font-size: 25px;
+  font-weight: bold;
+  color: #38bdf8;
+}
+
+.logo span { color: white; }
+
+.tag { color: #94a3b8; font-size: 12px; }
+
+.hero {
+  text-align: center;
+  padding: 65px 20px 35px;
+}
+
+.hero h1 {
+  font-size: clamp(32px, 6vw, 55px);
+  margin: 18px 0;
+}
+
+.hero h1 span { color: #38bdf8; }
+
+.hero p {
+  color: #aab5c9;
+  line-height: 1.7;
+  max-width: 600px;
+  margin: auto;
+}
+
+.panel {
+  max-width: 620px;
+  margin: 30px auto;
+  background: #151e32;
+  padding: 25px;
+  border: 1px solid #293650;
+  border-radius: 18px;
+  text-align: left;
+}
+
+label {
+  display: block;
+  margin: 15px 0 9px;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+input[type="url"] {
+  width: 100%;
+  padding: 14px;
+  background: #0b1426;
+  border: 1px solid #35435d;
+  border-radius: 9px;
+  color: white;
+}
+
+.upload {
+  display: block;
+  text-align: center;
+  padding: 20px;
+  border: 2px dashed #52708f;
+  border-radius: 12px;
+  cursor: pointer;
+  color: #cbd5e1;
+  margin-top: 12px;
+}
+
+.upload:hover {
+  border-color: #38bdf8;
+  background: #1b2940;
+}
+
+.upload input { display: none; }
+
+button {
+  background: #0284c7;
+  border: none;
+  padding: 14px;
+  width: 100%;
+  border-radius: 9px;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 18px;
+}
+
+button:hover { background: #0369a1; }
+
+#preview {
+  display: none;
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  margin-top: 15px;
+  border-radius: 10px;
+  background: #0b1426;
+}
+
+#status, #result {
+  margin-top: 15px;
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+#result {
+  display: none;
+  background: #0b1426;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+.movies {
+  max-width: 1000px;
+  margin: 35px auto;
+  padding: 20px;
+}
+
+.movies h2 {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.movie {
+  background: #151e32;
+  border: 1px solid #293650;
+  border-radius: 13px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: .3s;
+}
+
+.movie:hover {
+  transform: translateY(-5px);
+  border-color: #38bdf8;
+}
+
+.movie img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+}
+
+.movie p {
+  text-align: center;
+  padding: 15px;
+  font-weight: bold;
+}
+
+footer {
+  text-align: center;
+  color: #718096;
+  padding: 35px;
+  font-size: 13px;
+}
+
+@media(max-width:600px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  .movie img { height: 150px; }
+  .hero { padding-top: 40px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">🎬 Movie<span>Finder</span></div>
+  <div class="tag">TELUGU CINEMA</div>
+</header>
+
+<section class="hero">
+  <div class="tag">YOUR MOVIE DISCOVERY PLATFORM</div>
+
+  <h1>Loved a clip?<br>
+  <span>Find the full movie.</span></h1>
+
+  <p>
+    Upload a screenshot, select a video or paste a
+    YouTube or Instagram link. Discover Telugu movies.
+  </p>
+
+  <div class="panel">
+
+    <label for="videoLink">Paste a video link</label>
+    <input id="videoLink" type="url"
+      placeholder="Paste YouTube or Instagram URL">
+
+    <p style="text-align:center;color:#94a3b8;margin:18px">
+      — OR UPLOAD —
+    </p>
+
+    <label class="upload">
+      📸 Upload Movie Screenshot
+      <input type="file" id="imageFile" accept="image/*">
+    </label>
+
+    <label class="upload">
+      🎥 Upload Video Clip
+      <input type="file" id="videoFile" accept="video/*">
+    </label>
+
+    <p id="fileName" style="margin-top:12px;color:#94a3b8;font-size:13px">
+      No file selected
+    </p>
+
+    <img id="preview" alt="Uploaded image preview">
+
+    <video id="videoPreview" controls
+      style="display:none;width:100%;max-height:300px;margin-top:15px">
+    </video>
+
+    <button id="findBtn">Find My Movie →</button>
+
+    <div id="status"></div>
+    <div id="result"></div>
+
+  </div>
+</section>
+
+<section class="movies">
+  <h2>🔥 Popular Telugu Movies</h2>
+
+  <div class="grid">
+
+    <div class="movie" data-name="RRR">
+      <img src="https://image.tmdb.org/t/p/w500/nEufeZlyAOLqO2brrs0yeF1lgXO.jpg"
+        alt="RRR movie poster">
+      <p>RRR</p>
+    </div>
+
+    <div class="movie" data-name="Pushpa">
+      <img src="https://image.tmdb.org/t/p/w500/6faYaQyiBPhqAizldJKq21mIVaE.jpg"
+        alt="Pushpa movie poster">
+      <p>Pushpa</p>
+    </div>
+
+    <div class="movie" data-name="Baahubali">
+      <img src="https://image.tmdb.org/t/p/w500/9BAjt8nSSms62uOVYn1t3C3dVto.jpg"
+        alt="Baahubali movie poster">
+      <p>Baahubali</p>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  © 2026 MovieFinder | Discover Movies. Watch Legally.
+</footer>
+
+<script>
+const imageInput = document.getElementById("imageFile");
+const videoInput = document.getElementById("videoFile");
+const preview = document.getElementById("preview");
+const videoPreview = document.getElementById("videoPreview");
+const fileName = document.getElementById("fileName");
+const status = document.getElementById("status");
+const result = document.getElementById("result");
+
+let imageURL = null;
+let videoURL = null;
+
+function updateFile() {
+  const file = imageInput.files[0] || videoInput.files[0];
+
+  preview.style.display = "none";
+  videoPreview.style.display = "none";
+
+  if (imageURL) URL.revokeObjectURL(imageURL);
+  if (videoURL) URL.revokeObjectURL(videoURL);
+
+  imageURL = null;
+  videoURL = null;
+
+  result.style.display = "none";
+  status.textContent = "";
+
+  if (!file) {
+    fileName.textContent = "No file selected";
+    return;
+  }
+
+  fileName.textContent = "Selected: " + file.name;
+
+  if (imageInput.files[0]) {
+    imageURL = URL.createObjectURL(file);
+    preview.src = imageURL;
+    preview.style.display = "block";
+  } else {
+    videoURL = URL.createObjectURL(file);
+    videoPreview.src = videoURL;
+    videoPreview.style.display = "block";
+  }
+}
+
+imageInput.addEventListener("change", () => {
+  videoInput.value = "";
+  updateFile();
+});
+
+videoInput.addEventListener("change", () => {
+  imageInput.value = "";
+  updateFile();
+});
+
+const movies = {
+  "rrr": "RRR (2022) | Action | Telugu",
+  "pushpa": "Pushpa: The Rise (2021) | Action | Telugu",
+  "baahubali": "Baahubali (2015) | Fantasy | Telugu"
+};
+
+function searchMovie(name) {
+  const movie = movies[name.toLowerCase().trim()];
+
+  result.style.display = "block";
+
+  result.textContent = movie
+    ? "🎬 Movie Found: " + movie
+    : "No sample result found. Try RRR, Pushpa or Baahubali.";
+}
+
+document.getElementById("findBtn").addEventListener("click", () => {
+  const link = document.getElementById("videoLink").value.trim();
+  const file = imageInput.files[0] || videoInput.files[0];
+
+  if (!link && !file) {
+    status.textContent = "Please upload a screenshot, video or paste a link.";
+    return;
+  }
+
+  if (link && !/^https?:\/\//i.test(link)) {
+    status.textContent = "Please enter a valid URL starting with https://";
+    return;
+  }
+
+  status.textContent =
+    "Your input has been received! AI movie recognition requires a connected AI service. Try the sample movie cards below.";
+
+  result.style.display = "none";
+});
+
+document.querySelectorAll(".movie").forEach(card => {
+  card.addEventListener("click", () => {
+    searchMovie(card.dataset.name);
+    result.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+});
+</script>
+
+</body>
+</html>
