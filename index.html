@@ -342,7 +342,7 @@ let movieDatabase = [];
 async function loadMovieDatabase() {
   const grid = document.querySelector(".grid");
   try {
-    const response = await fetch("./data/movies.json");
+    const response = await fetch("/api/movies");
     if (!response.ok) throw new Error("Movie database could not be loaded");
     const data = await response.json();
     movieDatabase = Array.isArray(data.movies) ? data.movies : [];
