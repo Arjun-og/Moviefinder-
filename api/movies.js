@@ -1,7 +1,4 @@
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const database = require("../data/movies.json");
+import database from "../data/movies-data.js";
 
 export default function handler(req, res) {
   if (req.method !== "GET") {
