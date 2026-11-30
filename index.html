@@ -404,24 +404,70 @@ document.querySelector(".grid").addEventListener("click", event => {
 
 loadMovieDatabase();
 
-document.getElementById("findBtn").addEventListener("click", () => {
+document.getElementById("findBtn").addEventListener("click", async () => {
   const link = document.getElementById("videoLink").value.trim();
-  const file = imageInput.files[0] || videoInput.files[0];
+  const imageFile = imageInput.files[0];
+  const videoFile = videoInput.files[0];
 
-  if (!link && !file) {
+  if (!link && !imageFile && !videoFile) {
     status.textContent = "Please upload a screenshot, video or paste a link.";
     return;
   }
-
-  if (link && !/^https?:\/\//i.test(link)) {
-    status.textContent = "Please enter a valid URL starting with https://";
+  if (link) {
+    status.textContent = "Screenshot recognition is ready first. Video and social-link recognition are coming next.";
+    return;
+  }
+  if (videoFile) {
+    status.textContent = "Video recognition is coming next. For now, please upload a screenshot.";
+    return;
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(imageFile.type)) {
+    status.textContent = "Please use a JPG, PNG or WebP screenshot.";
+    return;
+  }
+  if (imageFile.size > 3 * 1024 * 1024) {
+    status.textContent = "Please choose a screenshot smaller than 3 MB.";
     return;
   }
 
-  status.textContent =
-    "Your input has been received! AI movie recognition requires a connected AI service. Try the sample movie cards below.";
-
+  const button = document.getElementById("findBtn");
+  button.disabled = true;
+  button.textContent = "Analysing screenshot...";
+  status.textContent = "Looking for your Telugu movie. This may take a few seconds.";
   result.style.display = "none";
+
+  try {
+    const base64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1]);
+      reader.onerror = () => reject(new Error("Could not read this image. Please try another screenshot."));
+      reader.readAsDataURL(imageFile);
+    });
+
+    const response = await fetch("/api/identify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imageBase64: base64, mimeType: imageFile.type })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Movie recognition failed. Please try again.");
+
+    result.style.display = "block";
+    if (data.found && data.movie) {
+      const confidence = Math.round((data.confidence || 0) * 100);
+      result.textContent = "🎬 Movie Found: " + data.movie.title + " (" + data.movie.year + ") | " +
+        data.movie.genre + " | " + data.movie.language + " | AI confidence: " + confidence + "%";
+      status.textContent = "Screenshot analysis complete!";
+    } else {
+      result.textContent = "We couldn't confidently match this screenshot to a movie in our current Telugu catalogue. Try a clearer frame.";
+      status.textContent = "No confident match found.";
+    }
+  } catch (error) {
+    status.textContent = error.message || "Something went wrong. Please try again.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Find My Movie →";
+  }
 });
 
 
