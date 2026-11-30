@@ -337,21 +337,72 @@ videoInput.addEventListener("change", () => {
   updateFile();
 });
 
-const movies = {
-  "rrr": "RRR (2022) | Action | Telugu",
-  "pushpa": "Pushpa: The Rise (2021) | Action | Telugu",
-  "baahubali": "Baahubali (2015) | Fantasy | Telugu"
-};
+let movieDatabase = [];
+
+async function loadMovieDatabase() {
+  const grid = document.querySelector(".grid");
+  try {
+    const response = await fetch("./data/movies.json");
+    if (!response.ok) throw new Error("Movie database could not be loaded");
+    const data = await response.json();
+    movieDatabase = Array.isArray(data.movies) ? data.movies : [];
+    grid.innerHTML = "";
+
+    const knownPosters = {
+      "RRR": "https://image.tmdb.org/t/p/w500/nEufeZlyAOLqO2brrs0yeF1lgXO.jpg",
+      "Pushpa: The Rise": "https://image.tmdb.org/t/p/w500/6faYaQyiBPhqAizldJKq21mIVaE.jpg",
+      "Baahubali: The Beginning": "https://image.tmdb.org/t/p/w500/9BAjt8nSSms62uOVYn1t3C3dVto.jpg"
+    };
+
+    movieDatabase.forEach(movie => {
+      const card = document.createElement("div");
+      card.className = "movie";
+      card.dataset.name = movie.title;
+      if (knownPosters[movie.title]) {
+        const poster = document.createElement("img");
+        poster.src = knownPosters[movie.title];
+        poster.alt = movie.title + " movie poster";
+        poster.loading = "lazy";
+        card.appendChild(poster);
+      } else {
+        const placeholder = document.createElement("div");
+        placeholder.style.cssText = "height:150px;display:grid;place-items:center;background:#0b1426;color:#38bdf8;font-size:42px";
+        placeholder.textContent = "🎬";
+        card.appendChild(placeholder);
+      }
+      const label = document.createElement("p");
+      label.textContent = movie.title + " (" + movie.year + ")";
+      card.appendChild(label);
+      grid.appendChild(card);
+    });
+    document.querySelector(".movies h2").textContent =
+      "🔥 Popular Telugu Movies · " + movieDatabase.length + " titles";
+  } catch (error) {
+    status.textContent = "Movie list could not load. Please refresh the page.";
+  }
+}
 
 function searchMovie(name) {
-  const movie = movies[name.toLowerCase().trim()];
+  const query = name.toLowerCase().trim();
+  const movie = movieDatabase.find(item =>
+    item.title.toLowerCase() === query ||
+    (item.aliases || []).some(alias => alias.toLowerCase() === query)
+  );
 
   result.style.display = "block";
-
   result.textContent = movie
-    ? "🎬 Movie Found: " + movie
-    : "No sample result found. Try RRR, Pushpa or Baahubali.";
+    ? "🎬 Movie Found: " + movie.title + " (" + movie.year + ") | " + movie.genre + " | " + movie.language
+    : "No exact match in our current Telugu starter database.";
 }
+
+document.querySelector(".grid").addEventListener("click", event => {
+  const card = event.target.closest(".movie");
+  if (!card) return;
+  searchMovie(card.dataset.name);
+  result.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+loadMovieDatabase();
 
 document.getElementById("findBtn").addEventListener("click", () => {
   const link = document.getElementById("videoLink").value.trim();
@@ -373,12 +424,7 @@ document.getElementById("findBtn").addEventListener("click", () => {
   result.style.display = "none";
 });
 
-document.querySelectorAll(".movie").forEach(card => {
-  card.addEventListener("click", () => {
-    searchMovie(card.dataset.name);
-    result.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-});
+
 </script>
 
 </body>
