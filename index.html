@@ -232,6 +232,17 @@ button.love-button.is-liked {
   background: #9f1239;
   border-color: #fb7185;
 }
+.screenshot-like-prompt {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #35516f;
+  border-radius: 12px;
+  background: #101d32;
+  text-align: center;
+}
+.screenshot-like-prompt p { color: #cbd5e1; line-height: 1.5; }
+.screenshot-like-prompt[hidden] { display: none; }
+.screenshot-like-prompt button.love-button { margin-top: 8px; }
 .love-card .love-thanks {
   min-height: 24px;
   margin-top: 12px;
@@ -306,6 +317,10 @@ footer {
 
     <div id="status"></div>
     <div id="result"></div>
+    <div id="screenshotLikePrompt" class="screenshot-like-prompt" hidden>
+      <p>Found your movie? 💙 If MovieFinder helped, leave us a like!</p>
+      <button id="screenshotLoveBtn" class="love-button" type="button" aria-pressed="false">♡ I love MovieFinder</button>
+    </div>
 
   </div>
 </section>
@@ -377,6 +392,7 @@ function updateFile() {
   videoURL = null;
 
   result.style.display = "none";
+  screenshotLikePrompt.hidden = true;
   status.textContent = "";
 
   if (!file) {
@@ -475,6 +491,8 @@ document.querySelector(".grid").addEventListener("click", event => {
 
 const loveBtn = document.getElementById("loveBtn");
 const loveThanks = document.getElementById("loveThanks");
+const screenshotLikePrompt = document.getElementById("screenshotLikePrompt");
+const screenshotLoveBtn = document.getElementById("screenshotLoveBtn");
 const loveStorageKey = "moviefinder-loved";
 
 function renderLoveButton() {
@@ -485,9 +503,18 @@ function renderLoveButton() {
   loveThanks.textContent = liked
     ? "Thanks for supporting MovieFinder! You can unlike anytime."
     : "";
+  screenshotLoveBtn.classList.toggle("is-liked", liked);
+  screenshotLoveBtn.setAttribute("aria-pressed", String(liked));
+  screenshotLoveBtn.textContent = liked ? "♥ You love MovieFinder" : "♡ I love MovieFinder";
 }
 
 loveBtn.addEventListener("click", () => {
+  const liked = localStorage.getItem(loveStorageKey) === "true";
+  localStorage.setItem(loveStorageKey, String(!liked));
+  renderLoveButton();
+});
+
+screenshotLoveBtn.addEventListener("click", () => {
   const liked = localStorage.getItem(loveStorageKey) === "true";
   localStorage.setItem(loveStorageKey, String(!liked));
   renderLoveButton();
@@ -528,6 +555,7 @@ document.getElementById("findBtn").addEventListener("click", async () => {
   button.textContent = "Analysing screenshot...";
   status.textContent = "Looking for your Telugu movie. This may take a few seconds.";
   result.style.display = "none";
+  screenshotLikePrompt.hidden = true;
 
   try {
     const analyseFrame = async (base64, mimeType) => {
@@ -593,6 +621,7 @@ document.getElementById("findBtn").addEventListener("click", async () => {
       result.textContent = "🎬 Movie Found: " + data.movie.title + " (" + data.movie.year + ") | " +
         data.movie.genre + " | " + data.movie.language + " | AI confidence: " + confidence + "%";
       status.textContent = videoFile ? "Video analysis complete!" : "Screenshot analysis complete!";
+      screenshotLikePrompt.hidden = Boolean(videoFile);
     } else {
       result.textContent = "We couldn't confidently match this " + (videoFile ? "video" : "screenshot") + " to a movie in our current Telugu catalogue. Try a clearer frame.";
       status.textContent = "No confident match found.";
