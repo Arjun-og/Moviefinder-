@@ -204,6 +204,41 @@ button:hover { background: #0369a1; }
   font-weight: bold;
 }
 
+
+.love-section {
+  max-width: 620px;
+  margin: 20px auto 35px;
+  padding: 0 20px;
+}
+.love-card {
+  background: #151e32;
+  border: 1px solid #293650;
+  border-radius: 18px;
+  padding: 25px;
+  text-align: center;
+}
+.love-card h2 { margin-bottom: 10px; }
+.love-card p { color: #aab5c9; line-height: 1.6; }
+button.love-button {
+  width: auto;
+  min-width: 210px;
+  background: #263653;
+  border: 1px solid #52708f;
+  margin-top: 16px;
+  padding: 12px 22px;
+}
+button.love-button:hover { background: #334968; }
+button.love-button.is-liked {
+  background: #9f1239;
+  border-color: #fb7185;
+}
+.love-card .love-thanks {
+  min-height: 24px;
+  margin-top: 12px;
+  color: #7dd3fc;
+  font-size: 14px;
+}
+
 footer {
   text-align: center;
   color: #718096;
@@ -298,6 +333,18 @@ footer {
       <p>Baahubali</p>
     </div>
 
+  </div>
+</section>
+
+
+<section class="love-section" aria-labelledby="loveTitle">
+  <div class="love-card">
+    <h2 id="loveTitle">Enjoying MovieFinder? 💙</h2>
+    <p>If you love discovering Telugu movies with us, leave us a like!</p>
+    <button id="loveBtn" class="love-button" type="button" aria-pressed="false">
+      ♡ I love MovieFinder
+    </button>
+    <p id="loveThanks" class="love-thanks" aria-live="polite"></p>
   </div>
 </section>
 
@@ -424,6 +471,29 @@ document.querySelector(".grid").addEventListener("click", event => {
   searchMovie(card.dataset.name);
   result.scrollIntoView({ behavior: "smooth", block: "center" });
 });
+
+
+const loveBtn = document.getElementById("loveBtn");
+const loveThanks = document.getElementById("loveThanks");
+const loveStorageKey = "moviefinder-loved";
+
+function renderLoveButton() {
+  const liked = localStorage.getItem(loveStorageKey) === "true";
+  loveBtn.classList.toggle("is-liked", liked);
+  loveBtn.setAttribute("aria-pressed", String(liked));
+  loveBtn.textContent = liked ? "♥ You love MovieFinder" : "♡ I love MovieFinder";
+  loveThanks.textContent = liked
+    ? "Thanks for supporting MovieFinder! You can unlike anytime."
+    : "";
+}
+
+loveBtn.addEventListener("click", () => {
+  const liked = localStorage.getItem(loveStorageKey) === "true";
+  localStorage.setItem(loveStorageKey, String(!liked));
+  renderLoveButton();
+});
+
+renderLoveButton();
 
 loadMovieDatabase();
 
