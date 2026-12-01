@@ -440,11 +440,11 @@ document.getElementById("findBtn").addEventListener("click", async () => {
     status.textContent = "Screenshot recognition is ready first. Video and social-link recognition are coming next.";
     return;
   }
-  if (videoFile) {
-    status.textContent = "Video recognition is coming next. For now, please upload a screenshot.";
+  if (videoFile && videoFile.size > 50 * 1024 * 1024) {
+    status.textContent = "Please choose a video smaller than 50 MB.";
     return;
   }
-  if (!["image/jpeg", "image/png", "image/webp"].includes(imageFile.type)) {
+  if (!videoFile && !["image/jpeg", "image/png", "image/webp"].includes(imageFile.type)) {
     status.textContent = "Please use a JPG, PNG or WebP screenshot.";
     return;
   }
@@ -460,29 +460,71 @@ document.getElementById("findBtn").addEventListener("click", async () => {
   result.style.display = "none";
 
   try {
-    const base64 = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).split(",")[1]);
-      reader.onerror = () => reject(new Error("Could not read this image. Please try another screenshot."));
-      reader.readAsDataURL(imageFile);
-    });
+    const analyseFrame = async (base64, mimeType) => {
+      const response = await fetch("/api/identify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: base64, mimeType })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Movie recognition failed. Please try again.");
+      return data;
+    };
 
-    const response = await fetch("/api/identify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ imageBase64: base64, mimeType: imageFile.type })
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Movie recognition failed. Please try again.");
+    let data;
+    if (videoFile) {
+      status.textContent = "Preparing your video...";
+      const video = videoPreview;
+      if (!Number.isFinite(video.duration) || video.duration <= 0) {
+        await new Promise((resolve, reject) => {
+          video.addEventListener("loadedmetadata", resolve, { once: true });
+          video.addEventListener("error", () => reject(new Error("This video could not be opened. Please try another video.")), { once: true });
+        });
+      }
+      const duration = video.duration;
+      const sampleTimes = [...new Set([0.12, 0.3, 0.5, 0.7, 0.88].map(p => Math.min(Math.max(0.1, duration * p), Math.max(0, duration - 0.1))))];
+      const canvas = document.createElement("canvas");
+      const maxWidth = 960;
+      const scale = Math.min(1, maxWidth / (video.videoWidth || maxWidth));
+      canvas.width = Math.max(1, Math.round((video.videoWidth || 640) * scale));
+      canvas.height = Math.max(1, Math.round((video.videoHeight || 360) * scale));
+      const context = canvas.getContext("2d");
+      for (let i = 0; i < sampleTimes.length; i++) {
+        status.textContent = "Checking video frame " + (i + 1) + " of " + sampleTimes.length + "...";
+        await new Promise((resolve, reject) => {
+          const onSeeked = () => { cleanup(); resolve(); };
+          const onError = () => { cleanup(); reject(new Error("Could not read a frame from this video.")); };
+          const cleanup = () => {
+            video.removeEventListener("seeked", onSeeked);
+            video.removeEventListener("error", onError);
+          };
+          video.addEventListener("seeked", onSeeked, { once: true });
+          video.addEventListener("error", onError, { once: true });
+          video.currentTime = sampleTimes[i];
+        });
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const base64 = canvas.toDataURL("image/jpeg", 0.78).split(",")[1];
+        data = await analyseFrame(base64, "image/jpeg");
+        if (data.found && data.movie) break;
+      }
+    } else {
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1]);
+        reader.onerror = () => reject(new Error("Could not read this image. Please try another screenshot."));
+        reader.readAsDataURL(imageFile);
+      });
+      data = await analyseFrame(base64, imageFile.type);
+    }
 
     result.style.display = "block";
-    if (data.found && data.movie) {
+    if (data && data.found && data.movie) {
       const confidence = Math.round((data.confidence || 0) * 100);
       result.textContent = "🎬 Movie Found: " + data.movie.title + " (" + data.movie.year + ") | " +
         data.movie.genre + " | " + data.movie.language + " | AI confidence: " + confidence + "%";
-      status.textContent = "Screenshot analysis complete!";
+      status.textContent = videoFile ? "Video analysis complete!" : "Screenshot analysis complete!";
     } else {
-      result.textContent = "We couldn't confidently match this screenshot to a movie in our current Telugu catalogue. Try a clearer frame.";
+      result.textContent = "We couldn't confidently match this " + (videoFile ? "video" : "screenshot") + " to a movie in our current Telugu catalogue. Try a clearer frame.";
       status.textContent = "No confident match found.";
     }
   } catch (error) {
